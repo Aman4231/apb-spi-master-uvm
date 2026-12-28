@@ -29,4 +29,4 @@ The default test uses CPOL = 1, CPHA = 1 and LSB first. The [Makefile](sim/Makef
 
 The [coverage report](Documents/SPI_cov1.png) and [bin hits](Documents/SPI_bins_HIT.png) are historical screenshots. The UVM regression has not been rerun for this split repository.
 
-See the [original notes](README.original.md) and [companion RTL repository](https://github.com/Aman4231/APB_SPI_Design).
+See the [original notes](README.original.md) and [companion RTL repository](https://github.com/Aman4231/apb-spi-master-rtl).
