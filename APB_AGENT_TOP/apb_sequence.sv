@@ -371,4 +371,14 @@ class apb_data_read_seq extends apb_sequence;
 
 endclass
 
-
+class apb_byte_write extends apb_sequence;
+    `uvm_object_utils(apb_byte_write)
+    bit [7:0] data;
+    function new(string name="apb_byte_write"); super.new(name); endfunction
+    task body();
+        req=apb_trans::type_id::create("req");
+        start_item(req);
+        req.PRESET_n=1; req.PADDR=5; req.PWRITE=1; req.PWDATA=data;
+        finish_item(req);
+    endtask
+endclass
