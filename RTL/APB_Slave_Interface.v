@@ -133,7 +133,9 @@ module APB_Slave_Interface(
 
 	//assignment of PREADY 
 
-	assign PSLVERR_o = (apb_ps == ENABLE)?(~tip_i):1'b0;
+	// Unmapped addresses or a busy data-register write are rejected.
+    assign PSLVERR_o = PREADY_o && (PADDR_i == 4 || PADDR_i >= 6 ||
+                           (PADDR_i == 5 && PWRITE_i && tip_i));
 
        //assignment of SPI control register 1
 	assign lsbfe_o = SPI_CR_1[0];
@@ -155,8 +157,15 @@ module APB_Slave_Interface(
 	assign spr_o = SPI_BR[2:0];
 	assign sppr_o = SPI_BR[6:4];
 	
-	assign spif = (SPI_DR != 8'h00)?1'b1:1'b0;
-	assign sptef = (SPI_DR == 8'h00)?1'b1:1'b0;
+	// Report completion even when the received byte is zero.
+    reg rx_pending;
+    always @(posedge PCLK or negedge PRESET_n) begin
+        if (!PRESET_n) rx_pending <= 0;
+        else if (receive_data_i) rx_pending <= 1;
+        else if (rd_enb && PADDR_i == 5) rx_pending <= 0;
+    end
+    assign spif = rx_pending;
+	assign sptef = !tip_i && !send_data_o;
 
         //assignment of all flags
        
@@ -231,75 +240,23 @@ module APB_Slave_Interface(
 			end
 		end
 
-	// sequential block of Send data 
+	// Generate one request for each completed data write, including 00
+    // and repeated bytes. Do not derive the request from idle bus data.
+    wire start_byte = wr_enb && PSEL_i && PENABLE_i && !PSLVERR_o &&
+                      PADDR_i == 5 && (spi_mode_o == spi_run || spi_mode_o == spi_wait);
+    always @(posedge PCLK or negedge PRESET_n) begin
+        if (!PRESET_n) begin
+            send_data_o <= 0;
+            mosi_data_o <= 0;
+            SPI_DR <= 0;
+        end else begin
+            send_data_o <= start_byte;
+            if (start_byte) mosi_data_o <= PWDATA_i;
+            if (receive_data_i) SPI_DR <= miso_data_i;
+        end
+    end
 
-	always@(posedge PCLK or negedge PRESET_n)
-		begin
-		   if(!PRESET_n)
-			send_data_o<=1'b0;
-		   else
-		       begin
-				 if((spi_mode_o == spi_run || spi_mode_o == spi_wait) && (SPI_DR == PWDATA_i) && (SPI_DR != miso_data_i))
-					send_data_o<=1'b1;
-				 else
-					send_data_o<=1'b0;
-			
-			//   else
-			//	 send_data_o<=1'b0;
-			end
-		end
-
-	// sequential block of mosi data 
-
-	always@(posedge PCLK or negedge PRESET_n)
-		begin
-		   if(!PRESET_n)
-		      mosi_data_o<=8'b0;
-		else
-		    begin
-		        if((spi_mode_o == spi_run || spi_mode_o == spi_wait) && (SPI_DR == PWDATA_i) && (SPI_DR != miso_data_i))
-			     mosi_data_o<=SPI_DR;
-			else
-			     mosi_data_o<=mosi_data_o;
-		     end
-					
-		end
-
-
-
-		// sequential block of SPI_DR
-
-	always@(posedge PCLK or negedge PRESET_n)
-		begin
-		  if(!PRESET_n)
-		      SPI_DR<=8'h00;
-		  else
-		     begin
-			 if(wr_enb)
-			     begin
-				 if(PADDR_i == 3'b101)
-				     SPI_DR<=PWDATA_i;
-				 else
-				     SPI_DR<=SPI_DR;
-			      end
-			else
-			   begin
-			      if((spi_mode_o == spi_run || spi_mode_o == spi_wait) && (SPI_DR == PWDATA_i) && (SPI_DR != miso_data_i)) 
-				     SPI_DR<=8'h00;
-			      else
-				begin
-				    if((spi_mode_o == spi_run || spi_mode_o == spi_wait) && receive_data_i)
-                                       SPI_DR<=miso_data_i;
-			            else
-    				       SPI_DR<=SPI_DR;
-				end
-                           end
-		      end
-		end
-
-
-
-	//combinational block is for DRDATA
+    //combinational block is for DRDATA
 
 	always@(*)
 	     begin

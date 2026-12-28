@@ -35,6 +35,7 @@ class spi_monitor extends uvm_monitor;
 		cpol = ctrl[3];
 		cpha = ctrl[2];
 		lsb = ctrl[0];
+        wait(vif.spi_mon_cb.ss === 1'b0);
 		if(lsb)
 		begin
 			if((cpol && cpha) || ((!cpol)  &&  (!cpha)))
@@ -88,6 +89,7 @@ class spi_monitor extends uvm_monitor;
 		end
 		`uvm_info(get_type_name(),$sformatf("SPI MONITOR TXN :- %s",xtn.sprint()),UVM_LOW)
 		mon2sb.write(xtn);
+        wait(vif.spi_mon_cb.ss === 1'b1);
 		@(vif.spi_mon_cb);
 	endtask
 

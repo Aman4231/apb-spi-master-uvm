@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 module top;
 	import uvm_pkg::*;
 
@@ -29,7 +30,8 @@ module top;
 			  .mosi(IF2.mosi),    
 			  .PREADY(IF1.PREADY),
 			  .PSLVERR(IF1.PSLVERR),
-			  .PRDATA(IF1.PRDATA));
+			  .spi_interrupt_request(),
+                         .PRDATA(IF1.PRDATA));
 	
 
 	initial

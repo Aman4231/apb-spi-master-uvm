@@ -34,7 +34,7 @@ module Baud_Rate_Generator(
 	             count_s<=0;
 	             sclk_o<=pre_sclk_s;
 	           end
-                 else if((ss_i == 1'b0) && (spiswai_i == 1'b0) && (spi_mode_i ==RUN) || (spi_mode_i == WAIT))
+                 else if((ss_i == 1'b0) && (spiswai_i == 1'b0) && ((spi_mode_i ==RUN) || (spi_mode_i == WAIT)))
 		     begin
 			   if(count_s == ((BaudRateDivisor_o/2)-1'b1))
 			   begin
@@ -102,58 +102,13 @@ module Baud_Rate_Generator(
         end
 
    
-	 // Generate MOSI send signals clock using sclk at the posedge of PCLK in sequential always block
-      
-     always@(posedge PCLK or negedge PRESET_n)
-      begin
-	      if(!PRESET_n)
-	      begin
-		      mosi_send_sclk_o<=0;
-		      mosi_send_sclk0_o<=0;
-	      end
-	      else
-	         begin
-		     if((!cpha_i && cpol_i) || (cpha_i && !cpol_i))
-		       begin
-		        if(sclk_o == 1'b1)
-		         begin
-		            if(count_s == ((BaudRateDivisor_o/2)-2'b10))
-                                 mosi_send_sclk0_o<=1'b1;
-			    else
-				 mosi_send_sclk0_o<=1'b0;
-		          end
-		         else 
-			         mosi_send_sclk0_o<=0;
-		        end
-		        else 
-		         begin
-	                    mosi_send_sclk0_o<=0;
-                         end		    
-                   
-
-		    if((!cpha_i && !cpol_i) || (cpha_i && cpol_i))
-		       begin
-		          if(sclk_o == 1'b0)
-		           begin
-		            if(count_s == ((BaudRateDivisor_o/2)-2'b10))
-                                 mosi_send_sclk_o<=1'b1;
-			    else
-				 mosi_send_sclk_o<=1'b0;
-		           end
-		             else 
-			         mosi_send_sclk_o<=0;
-		          end
-	               else
-			   begin
-	                    mosi_send_sclk_o<=0;
-                          end		
-			
-	          end
-	        
-        end
-
+	 // Launch MOSI on the edge opposite the receiver's sample edge.
+    // A combinational enable lets the shifter and SCLK update together.
+    wire launch = !ss_i && !spiswai_i && (spi_mode_i == RUN || spi_mode_i == WAIT)
+                  && count_s == (BaudRateDivisor_o/2 - 1)
+                  && (sclk_o == (cpol_i == cpha_i));
+    always @* begin
+        mosi_send_sclk_o  = launch && (cpol_i == cpha_i);
+        mosi_send_sclk0_o = launch && (cpol_i != cpha_i);
+    end
 endmodule
-
-
-	
-
