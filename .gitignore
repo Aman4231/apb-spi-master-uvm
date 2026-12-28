@@ -1,0 +1,26 @@
+# ModelSim / QuestaSim generated files
+**/work/
+**/transcript*
+**/*.wlf
+**/modelsim.ini
+**/covhtmlreport/
+**/mem_cov*
+**/fcover*
+**/*.log
+
+# Synopsys VCS / Verdi generated files
+**/simv*
+**/csrc*
+**/*.vdb
+**/urgReport*
+**/*.fsdb
+**/novas*
+**/verdi*
+**/*.key
+**/*.vpd
+**/*.tmp
+**/*hdrs.h
+
+# OS files
+Thumbs.db
+.DS_Store
