@@ -1,20 +1,17 @@
 module SPI_Top_Block(
-  input PCLK,PRESET_n,PWRITE,PSEL,PENABLE,miso,
-  input [2:0] PADDR,
-  input [7:0]PWDATA,
-  output ss,sclk,spi_interrupt_request,mosi,PREADY,PSLVERR,
-  output [7:0]PRDATA);
+  input PCLK,PRESET_n,PADDR_i,PWRITE_i,PSEL_i,PENABLE_i,miso_i,
+  input [7:0]PWDATA_i,
+  output ss_o,sclk_o,spi_interrupt_request_o,mosi_o,PREADY_o,PSLVERR_o,
+  output [7:0]PRDATA_o);
 
 
   wire [1:0] spi_mode;
   wire [2:0] sppr,spr;
-  wire [7:0] data_miso,data_mosi;
-  wire [11:0] BaudRateDivisor;
-  wire spiswai, cpol, cpha, mstr, send_data, receive_data, tip, lsbfe;
-  wire miso_receive_sclk, miso_receive_sclk0, mosi_send_sclk, mosi_send_sclk0;
+  wire [7:0] data_miso,mosi_data;
+  wire [11:0] baudratedivisor;
 
 
-  // Instantiate the Baud_Rate_Generator RTL module
+  // Instantiate the Baud_Rate_Generator RTL module with named base
   
 	Baud_Rate_Generator module_1(
 		 PCLK, 
@@ -35,7 +32,7 @@ module SPI_Top_Block(
 	);
 
 
-  // Instantiate the Slave_Select_Generator RTL module
+  // Instantiate the Slave_Select_Generator RTL module with named base
   
 	Slave_Select_Generator module_2(
 		 PCLK, 
@@ -51,7 +48,7 @@ module SPI_Top_Block(
 	);
 
   
-  // Instantiate the SPI_Shifter RTL module
+  // Instantiate the SPI_Shifter RTL module with named base
 
   
 	SPI_Shifter module_3(
@@ -74,7 +71,7 @@ module SPI_Top_Block(
 	);
 
 
-  // Instantiate the APB_Slave_Interface RTL module
+  // Instantiate the APB_Slave_Interface RTL module with named base
   
 	APB_Slave_Interface module_4(
 		 PCLK, 
@@ -105,4 +102,3 @@ module SPI_Top_Block(
 	);
 
 endmodule
-

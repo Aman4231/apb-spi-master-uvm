@@ -12,13 +12,12 @@ class spi_seq1 extends spi_sequence;
 		super.new(name);
 	endfunction
 
-	bit [7:0] reply = 8'haa;
-    task body();
+	task body();
 		repeat(1)
 			begin
 				req = spi_trans::type_id::create("req");
 				start_item(req);
-				req.miso = reply;
+				assert(req.randomize() with {miso == 8'b10101010;});
 				finish_item(req);
 			end
 	endtask

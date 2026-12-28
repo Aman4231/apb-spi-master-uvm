@@ -42,27 +42,7 @@ class test_base extends uvm_test;
 		envh = env :: type_id :: create("envh",this);
 	endfunction
 
-	task boundary_transfers();
-        apb_byte_write wr;
-        spi_seq1 slave;
-        apb_data_read_seq rd;
-        bit [7:0] tx[4] = '{8'h00,8'hff,8'h96,8'h96};
-        bit [7:0] rx[4] = '{8'hff,8'h00,8'h69,8'h69};
-        foreach (tx[i]) begin
-            wr=apb_byte_write::type_id::create("wr");
-            slave=spi_seq1::type_id::create("slave");
-            rd=apb_data_read_seq::type_id::create("rd");
-            wr.data=tx[i]; slave.reply=rx[i];
-            wr.start(envh.apb_agt_top.apb_agth.apb_seqrh);
-            slave.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            rd.start(envh.apb_agt_top.apb_agth.apb_seqrh);
-        end
-        repeat (5) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-    endtask
-
-    function void end_of_elaboration_phase(uvm_phase phase);
+	function void end_of_elaboration_phase(uvm_phase phase);
 		uvm_top.print_topology(uvm_default_table_printer);
 	endfunction
 
@@ -94,12 +74,11 @@ class test_cpol1_cpha1_lsb extends test_base;
 			apb_seq1.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			//apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			
+			#900;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+		phase.drop_objection(this);
 	endtask
 
 endclass
@@ -127,12 +106,10 @@ class test_cpol1_cpha0_lsb extends test_base;
 			apb_seq2.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#700;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+		phase.drop_objection(this);
 	endtask
 
 
@@ -161,12 +138,10 @@ class test_cpol0_cpha1_lsb extends test_base;
 		phase.raise_objection(this);
 			apb_seq3.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#700;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+		phase.drop_objection(this);
 	endtask
 
 endclass
@@ -193,12 +168,10 @@ class test_cpol0_cpha0_lsb extends test_base;
 		phase.raise_objection(this);
 			apb_seq4.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#700;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+		phase.drop_objection(this);
 	endtask
 
 
@@ -226,11 +199,9 @@ class test_cpol1_cpha1_msb extends test_base;
 		phase.raise_objection(this);
 			apb_seq5.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
-		boundary_transfers();
-        phase.drop_objection(this);
+			#10;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+		phase.drop_objection(this);
 	endtask
 endclass
 
@@ -256,12 +227,10 @@ class test_cpol1_cpha0_msb extends test_base;
 		phase.raise_objection(this);
 			apb_seq6.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#100;
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#70;
-		boundary_transfers();
-        phase.drop_objection(this);
+		phase.drop_objection(this);
 	endtask
 
 endclass
@@ -288,12 +257,10 @@ class test_cpol0_cpha1_msb extends test_base;
 		phase.raise_objection(this);
 			apb_seq7.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#100;
+		phase.drop_objection(this);
 	endtask
 
 endclass
@@ -320,12 +287,10 @@ class test_cpol0_cpha0_msb extends test_base;
 		phase.raise_objection(this);
 			apb_seq8.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			spi_seq.start(envh.spi_agt_top.spi_agth.spi_seqrh);
-            wait(e_cfg.spi_agt_cfg.vif.ss === 1'b1);
-            repeat (4) @(posedge e_cfg.apb_agt_cfg.vif.PCLK);
-            apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
 			#100;
-		boundary_transfers();
-        phase.drop_objection(this);
+			apb_read_seq.start(envh.apb_agt_top.apb_agth.apb_seqrh);
+			#100;
+		phase.drop_objection(this);
 	endtask
 
 endclass

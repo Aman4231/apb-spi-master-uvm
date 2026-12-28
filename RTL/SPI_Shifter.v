@@ -8,7 +8,7 @@ module SPI_Shifter(
 
         reg [7:0]shift_register;
 	reg [7:0]temp_reg;
-	reg [2:0] count,count2,count3;
+	reg [2:0] count,count1,count2,count3;
 
 
         // we can write the statement of temp_reg and the data_miso 
@@ -120,17 +120,99 @@ module SPI_Shifter(
 	               end		   
            end
 
-    // CPHA=0 needs its first bit before the first clock edge.
-    always @(posedge PCLK or negedge PRESET_n) begin
-        if (!PRESET_n) begin
-            mosi_o <= 0;
-            count <= 0;
-        end else if (send_data_i) begin
-            count <= cpha_i ? 0 : 1;
-            if (!cpha_i) mosi_o <= lsbfe_i ? data_mosi_i[0] : data_mosi_i[7];
-        end else if (!ss_i && (mosi_send_sclk_o || mosi_send_sclk0_o)) begin
-            mosi_o <= shift_register[lsbfe_i ? count : (3'd7-count)];
-            count <= count + 1'b1;
-        end
-    end
+	
+	
+          //  write the logic for count or count1  internal register counter
+	  //  and logic for shift register
+	            
+
+	always@(posedge PCLK or negedge PRESET_n)
+	   begin
+ 		if(!PRESET_n)
+		  begin
+		     mosi_o<=1'b0;
+	             count<=3'b000;
+		     count1<=3'b111;
+		  end
+	        else
+	           begin
+	             if(!ss_i)
+		      begin
+			  if(((!cpha_i) && (cpol_i)) || ((cpha_i) && (!cpol_i))) 
+			    begin
+				if(lsbfe_i)
+				begin
+				  if(count<=3'd7)
+				     begin
+					     if(mosi_send_sclk0_o)
+					     begin
+						mosi_o<=shift_register[count];
+					        count<=count+1'b1;
+					      end
+			                 else
+				           count<=count;		 
+				     end
+				  else
+			           count<=3'b000; 
+				end
+				else
+				  begin
+					  if(count1>=3'd0)
+				     begin
+					if(mosi_send_sclk0_o)
+					    begin
+						mosi_o<=shift_register[count1];
+					        count1<=count1-1'b1;
+					      end
+			                 else
+				           count1<=count1;		 
+				     end
+				  else
+			           count1<=3'b111; 
+			           end
+			    end
+			  else
+			    begin
+				    if(lsbfe_i)
+				begin
+				  if(count<=3'd7)
+				     begin
+					if(mosi_send_sclk_o)
+					    begin
+						mosi_o<=shift_register[count];
+					        count<=count+1'b1;
+					      end
+			                 else
+				           count<=count;		 
+				     end
+				  else
+			           count<=3'b000; 
+				end
+				else
+				  begin
+					  if(count1>=3'd0)
+				     begin
+					if(mosi_send_sclk_o)
+					   begin
+						mosi_o<=shift_register[count1];
+					        count1<=count1-1'b1;
+					      end
+     					 else
+				           count1<=count1;		 
+				     end
+				  else
+			           count1<=3'b111; 
+			           end
+
+			    end  
+			end
+
+			else
+			  begin
+			   count<=count;
+		           count1<=count1;
+		           end
+	               end		   
+           end	
+	
 endmodule

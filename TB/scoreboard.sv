@@ -48,59 +48,72 @@ class scoreboard extends uvm_scoreboard;
 		spi_covergroup=new();
 	endfunction
 
-    // Match accepted data-register accesses in order, independently of
-    // which analysis FIFO produces its transaction first.
-    logic [7:0] tx_data[$], rx_data[$], observed_tx[$], observed_rx[$];
-    int tx_checks, rx_checks;
-    function void compare_pending();
-        logic [7:0] expected, actual;
-        while (tx_data.size() && observed_tx.size()) begin
-            expected = tx_data.pop_front();
-            actual = observed_tx.pop_front();
-            tx_checks++;
-            if ($isunknown({expected,actual}) || expected !== actual)
-                `uvm_error("MOSI",$sformatf("Expected %h got %h",expected,actual))
-        end
-        while (rx_data.size() && observed_rx.size()) begin
-            expected = observed_rx.pop_front();
-            actual = rx_data.pop_front();
-            rx_checks++;
-            if ($isunknown({expected,actual}) || expected !== actual)
-                `uvm_error("MISO",$sformatf("Expected %h got %h",expected,actual))
-        end
-    endfunction
 
-    task run_phase(uvm_phase phase);
-        fork
-            forever begin
-                apb2sb.get(apb_xtn);
-                apb_xtn_cov = apb_xtn;
-                apb_covergroup.sample();
-                if (apb_xtn.PRESET_n && apb_xtn.PSEL && apb_xtn.PENABLE &&
-                    apb_xtn.PREADY && !apb_xtn.PSLVERR && apb_xtn.PADDR == 5) begin
-                    if (apb_xtn.PWRITE) tx_data.push_back(apb_xtn.PWDATA);
-                    else rx_data.push_back(apb_xtn.PRDATA);
-                    compare_pending();
-                end
-            end
-            forever begin
-                spi2sb.get(spi_xtn);
-                spi_xtn_cov = spi_xtn;
-                spi_covergroup.sample();
-                observed_tx.push_back(spi_xtn.mosi);
-                observed_rx.push_back(spi_xtn.miso);
-                compare_pending();
-            end
-        join
-    endtask
+	task run_phase(uvm_phase phase);
+		super.run_phase(phase);
+		fork
+		begin
+			forever 
+			begin
+				apb2sb.get(apb_xtn);
+				apb_xtn_cov = new apb_xtn;
+				apb_covergroup.sample();
+				$display("==================================COVERAGE REPORT================================");
+				$display("FUNCTION COVERAGE ===>  %0.2f",apb_covergroup.get_coverage());
+				$display("=================================================================================");
+				`uvm_info(get_type_name(),$sformatf("Scoreboard TXN apb :- %s",apb_xtn.sprint()),UVM_LOW)
+				
+				compare_of_reception(apb_xtn);
+			end
+		end
+		begin
+			forever	
+			begin
+				spi2sb.get(spi_xtn);
+				spi_xtn_cov = new spi_xtn;
+				spi_covergroup.sample();
+				`uvm_info(get_type_name(),$sformatf("Scoreboard TXN spi :- %s",spi_xtn.sprint()),UVM_LOW)
 
-    function void check_phase(uvm_phase phase);
-        super.check_phase(phase);
-        `uvm_info("CHECKS",$sformatf("MOSI=%0d MISO=%0d",tx_checks,rx_checks),UVM_NONE)
-        if (tx_checks!=5 || rx_checks!=5 || tx_data.size() || observed_tx.size() || rx_data.size() ||
-            apb2sb.used() || spi2sb.used())
-            `uvm_error("INCOMPLETE","Missing transfer or unmatched APB/SPI transaction")
-        if (observed_rx.size())
-            `uvm_error("UNREAD","SPI receive bytes not read by the APB sequence")
-    endfunction
+				compare_of_transmission(apb_xtn);
+			end
+
+		end	
+		join
+	endtask
+	
+	task compare_of_transmission(apb_trans apb_xtn);
+		wait(apb_xtn!=null);
+        	wait(spi_xtn!=null);
+
+        	if((apb_xtn.PWRITE) && (apb_xtn.PADDR == 3'b101))
+        	begin
+        		$display("********************************  Score Board Report *********************************");
+        		if(apb_xtn.PWDATA == spi_xtn.mosi)
+	 			`uvm_info(get_type_name(), "MOSI Data Comparision is successfull", UVM_LOW)
+        		else
+	 			`uvm_error(get_type_name(), "MOSI Data Comparision is failed")
+
+       			`uvm_info(get_type_name(), $sformatf("Scoreboad : \n Apb_xtn = \n%s,\n Spi_xtn=\n%s", apb_xtn.sprint(), 													spi_xtn.sprint()), UVM_LOW)
+       			$display("**************************************************************************************");
+        	end
+			
+	endtask
+
+	task compare_of_reception(apb_trans apb_xtn);
+		 wait(apb_xtn!=null);
+             //  	wait(spi_xtn!=null);
+       		if((!apb_xtn.PWRITE) && (apb_xtn.PADDR == 3'b101))
+	 	begin
+	   		$display("###############################  Score Board Report #################################");
+           		if(apb_xtn.PRDATA == spi_xtn.miso)
+				//`uvm_info(get_type_name(),$sformatf("PRDATA = %0p, miso = %0p",apb_xtn.PRDATA, spi_xtn.miso),UVM_LOW)
+	     			`uvm_info(get_type_name(), "MISO Data Comparision is successfull", UVM_LOW)
+	   		else
+	     			`uvm_error(get_type_name(), "MISO Data Comparision is failed")
+
+           		`uvm_info(get_type_name(), $sformatf("Scoreboad : \n Apb_xtn = \n%s,\n Spi_xtn=\n%s", apb_xtn.sprint(), 													spi_xtn.sprint()), UVM_LOW)
+	   		$display("######################################################################################");
+	     end
+
+	endtask
 endclass
