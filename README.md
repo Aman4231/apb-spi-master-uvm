@@ -1,6 +1,6 @@
 # APB SPI verification | SystemVerilog and UVM
 
-Training project maintained by [Aman Kumar](https://github.com/Aman4231).
+Project maintained by [Aman Kumar](https://github.com/Aman4231).
 
 The [testbench top](TB/top.sv) connects the [APB agent](APB_AGENT_TOP/) and [SPI agent](SPI_AGENT_TOP/) through [virtual interfaces](INTERFACE/). The [scoreboard](TB/scoreboard.sv) checks transactions. A copy of the [RTL](RTL/) is included so the testbench can compile independently.
 
